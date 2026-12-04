@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1020" />
+    <meta name="description" content="使用 Webcam 手勢控制 PDF 簡報的本機應用程式" />
+    <title>SlideWave — Gesture Presentation</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="SlideWave 首頁"><span class="brand-mark">S</span><span>slide<span class="brand-accent">wave</span></span></a>
+        <div class="topbar-actions">
+          <span class="privacy-note"><span class="privacy-dot"></span>所有處理皆在本機進行</span>
+          <button id="fullscreen-button" class="icon-button" type="button" title="全螢幕" aria-label="全螢幕">⛶</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="presentation-column" aria-label="簡報檢視器">
+          <div class="presentation-toolbar">
+            <div class="deck-info"><span class="eyebrow">PRESENTATION</span><strong id="file-name">尚未載入簡報</strong></div>
+            <label class="upload-button" for="pdf-input">＋ 選擇 PDF</label>
+            <input id="pdf-input" type="file" accept="application/pdf,.pdf" hidden />
+          </div>
+          <div id="slide-stage" class="slide-stage" tabindex="0" aria-label="投影片畫布">
+            <div id="empty-state" class="empty-state">
+              <div class="empty-icon">▤</div>
+              <h1>準備好開始了嗎？</h1>
+              <p>載入 PDF 簡報，使用鍵盤或手勢自在切換投影片。</p>
+              <label class="primary-button" for="pdf-input">載入 PDF 簡報 <span>→</span></label>
+              <small>支援 PDF 格式 · 檔案不會離開你的裝置</small>
+            </div>
+            <canvas id="pdf-canvas" hidden></canvas>
+            <div id="toast" class="toast" role="status" aria-live="polite"></div>
+          </div>
+          <div class="presentation-controls">
+            <button id="previous-button" class="nav-button" type="button" aria-label="上一頁" disabled>←</button>
+            <div class="page-counter"><strong id="current-page">—</strong><span>/</span><span id="total-pages">—</span></div>
+            <button id="next-button" class="nav-button" type="button" aria-label="下一頁" disabled>→</button>
+            <span class="keyboard-hint">使用 <kbd>←</kbd> <kbd>→</kbd> 切換</span>
+          </div>
+        </section>
+
+        <aside class="control-column" aria-label="手勢控制面板">
+          <section class="panel camera-panel">
+            <div class="panel-heading"><div><span class="eyebrow">CAMERA</span><h2>手部追蹤</h2></div><span id="camera-status" class="status-pill"><i></i>未啟動</span></div>
+            <div id="camera-frame" class="camera-frame">
+              <video id="camera-video" autoplay playsinline muted></video>
+              <canvas id="landmark-canvas"></canvas>
+              <div id="camera-placeholder" class="camera-placeholder"><span class="camera-symbol">◎</span><span>開啟攝影機以開始手勢控制</span></div>
+              <div class="camera-overlay"><span id="hand-status"><i></i>等待攝影機</span><span>LOCAL ONLY</span></div>
+            </div>
+            <div class="camera-actions"><button id="camera-button" class="primary-button full-button" type="button">開啟攝影機</button><label class="toggle-row compact"><span>顯示手部骨架</span><input id="landmark-toggle" type="checkbox" checked><span class="switch"></span></label></div>
+          </section>
+
+          <section class="panel gesture-panel">
+            <div class="panel-heading"><div><span class="eyebrow">GESTURE CONTROL</span><h2>手勢控制</h2></div><span id="gesture-state" class="state-label">停用</span></div>
+            <label class="toggle-row main-toggle"><span><strong>啟用手勢翻頁</strong><small>張開手掌停留 1.2 秒切換</small></span><input id="gesture-toggle" type="checkbox"><span class="switch"></span></label>
+            <div class="gesture-list">
+              <div class="gesture-item"><span class="gesture-icon">☞</span><span><strong>向右揮手</strong><small>食指水平移動約畫面 1/7</small></span><kbd>→</kbd></div>
+              <div class="gesture-item"><span class="gesture-icon mirror">☞</span><span><strong>向左揮手</strong><small>食指水平移動約畫面 1/7</small></span><kbd>←</kbd></div>
+              <div class="gesture-item"><span class="gesture-icon palm">✋</span><span><strong>張開手掌停留</strong><small>切換手勢控制</small></span><kbd>1.2s</kbd></div>
+            </div>
+            <div class="current-gesture"><span class="pulse-dot"></span><span id="current-gesture">等待手勢</span></div>
+          </section>
+
+          <section class="panel activity-panel">
+            <div class="panel-heading"><div><span class="eyebrow">SESSION</span><h2>操作紀錄</h2></div><button id="export-button" class="text-button" type="button" disabled>↓ 匯出 CSV</button></div>
+            <div class="last-action"><span class="action-icon">↗</span><span><small>最近操作</small><strong id="last-command">尚無操作紀錄</strong></span><time id="last-time"></time></div>
+            <p class="privacy-copy">僅記錄翻頁指令與時間，不會儲存影像。</p>
+          </section>
+          <footer class="panel-footer"><span>SLIDEWAVE <span>·</span> HCI PROJECT</span><span>快捷鍵 <kbd>F</kbd> 全螢幕</span></footer>
+        </aside>
+      </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

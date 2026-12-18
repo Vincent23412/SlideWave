@@ -1,80 +1,188 @@
 <!doctype html>
 <html lang="zh-Hant">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0b1020" />
-    <meta name="description" content="使用 Webcam 手勢控制 PDF 簡報的本機應用程式" />
-    <title>SlideWave — Gesture Presentation</title>
-  </head>
-  <body>
-    <div class="app-shell">
-      <header class="topbar">
-        <a class="brand" href="#" aria-label="SlideWave 首頁"><span class="brand-mark">S</span><span>slide<span class="brand-accent">wave</span></span></a>
-        <div class="topbar-actions">
-          <span class="privacy-note"><span class="privacy-dot"></span>所有處理皆在本機進行</span>
-          <button id="fullscreen-button" class="icon-button" type="button" title="全螢幕" aria-label="全螢幕">⛶</button>
-        </div>
-      </header>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f8">
+  <title>Presentation · SlideWave</title>
+</head>
+<body class="presentation-page">
+  <header class="app-header">
+    <a class="brand" href="/">
+      <svg class="icon brand-icon" aria-hidden="true"><use href="/icons.svg#panel-top"/></svg>
+      SlideWave
+    </a>
+    <nav class="app-nav" aria-label="主要導覽">
+      <a href="/" aria-current="page">Presentation</a>
+      <a href="/research.html">Experiment</a>
+      <a href="/research.html#results">Results</a>
+      <button id="settings-button" type="button" aria-haspopup="dialog" aria-controls="settings-dialog">Settings</button>
+    </nav>
+    <a class="demo-link" href="/demo.html">Demo</a>
+  </header>
 
-      <main class="workspace">
-        <section class="presentation-column" aria-label="簡報檢視器">
-          <div class="presentation-toolbar">
-            <div class="deck-info"><span class="eyebrow">PRESENTATION</span><strong id="file-name">尚未載入簡報</strong></div>
-            <label class="upload-button" for="pdf-input">＋ 選擇 PDF</label>
-            <input id="pdf-input" type="file" accept="application/pdf,.pdf" hidden />
-          </div>
-          <div id="slide-stage" class="slide-stage" tabindex="0" aria-label="投影片畫布">
-            <div id="empty-state" class="empty-state">
-              <div class="empty-icon">▤</div>
-              <h1>準備好開始了嗎？</h1>
-              <p>載入 PDF 簡報，使用鍵盤或手勢自在切換投影片。</p>
-              <label class="primary-button" for="pdf-input">載入 PDF 簡報 <span>→</span></label>
-              <small>支援 PDF 格式 · 檔案不會離開你的裝置</small>
-            </div>
-            <canvas id="pdf-canvas" hidden></canvas>
-            <div id="toast" class="toast" role="status" aria-live="polite"></div>
-          </div>
-          <div class="presentation-controls">
-            <button id="previous-button" class="nav-button" type="button" aria-label="上一頁" disabled>←</button>
-            <div class="page-counter"><strong id="current-page">—</strong><span>/</span><span id="total-pages">—</span></div>
-            <button id="next-button" class="nav-button" type="button" aria-label="下一頁" disabled>→</button>
-            <span class="keyboard-hint">使用 <kbd>←</kbd> <kbd>→</kbd> 切換</span>
-          </div>
-        </section>
-
-        <aside class="control-column" aria-label="手勢控制面板">
-          <section class="panel camera-panel">
-            <div class="panel-heading"><div><span class="eyebrow">CAMERA</span><h2>手部追蹤</h2></div><span id="camera-status" class="status-pill"><i></i>未啟動</span></div>
-            <div id="camera-frame" class="camera-frame">
-              <video id="camera-video" autoplay playsinline muted></video>
-              <canvas id="landmark-canvas"></canvas>
-              <div id="camera-placeholder" class="camera-placeholder"><span class="camera-symbol">◎</span><span>開啟攝影機以開始手勢控制</span></div>
-              <div class="camera-overlay"><span id="hand-status"><i></i>等待攝影機</span><span>LOCAL ONLY</span></div>
-            </div>
-            <div class="camera-actions"><button id="camera-button" class="primary-button full-button" type="button">開啟攝影機</button><label class="toggle-row compact"><span>顯示手部骨架</span><input id="landmark-toggle" type="checkbox" checked><span class="switch"></span></label></div>
-          </section>
-
-          <section class="panel gesture-panel">
-            <div class="panel-heading"><div><span class="eyebrow">GESTURE CONTROL</span><h2>手勢控制</h2></div><span id="gesture-state" class="state-label">停用</span></div>
-            <label class="toggle-row main-toggle"><span><strong>啟用手勢翻頁</strong><small>張開手掌停留 1.2 秒切換</small></span><input id="gesture-toggle" type="checkbox"><span class="switch"></span></label>
-            <div class="gesture-list">
-              <div class="gesture-item"><span class="gesture-icon">☞</span><span><strong>向右揮手</strong><small>食指水平移動約畫面 1/7</small></span><kbd>→</kbd></div>
-              <div class="gesture-item"><span class="gesture-icon mirror">☞</span><span><strong>向左揮手</strong><small>食指水平移動約畫面 1/7</small></span><kbd>←</kbd></div>
-              <div class="gesture-item"><span class="gesture-icon palm">✋</span><span><strong>張開手掌停留</strong><small>切換手勢控制</small></span><kbd>1.2s</kbd></div>
-            </div>
-            <div class="current-gesture"><span class="pulse-dot"></span><span id="current-gesture">等待手勢</span></div>
-          </section>
-
-          <section class="panel activity-panel">
-            <div class="panel-heading"><div><span class="eyebrow">SESSION</span><h2>操作紀錄</h2></div><button id="export-button" class="text-button" type="button" disabled>↓ 匯出 CSV</button></div>
-            <div class="last-action"><span class="action-icon">↗</span><span><small>最近操作</small><strong id="last-command">尚無操作紀錄</strong></span><time id="last-time"></time></div>
-            <p class="privacy-copy">僅記錄翻頁指令與時間，不會儲存影像。</p>
-          </section>
-          <footer class="panel-footer"><span>SLIDEWAVE <span>·</span> HCI PROJECT</span><span>快捷鍵 <kbd>F</kbd> 全螢幕</span></footer>
-        </aside>
-      </main>
+  <main class="presentation-workspace" aria-label="簡報">
+    <div class="presentation-toolbar" role="group" aria-label="簡報工具">
+      <div class="document-tools">
+        <button class="button" type="button" data-open-pdf>
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#upload"/></svg>
+          開啟 PDF
+        </button>
+        <input id="pdf-input" type="file" accept="application/pdf,.pdf" hidden>
+        <span id="file-name">未載入 PDF</span>
+      </div>
+      <div class="page-controls" role="group" aria-label="切換頁面">
+        <button id="previous-button" class="icon-button" type="button" aria-label="上一頁" title="上一頁（←）" disabled>
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-left"/></svg>
+        </button>
+        <span class="page-counter" aria-label="目前頁碼與總頁數"><strong id="current-page">—</strong><span>/</span><span id="total-pages">—</span></span>
+        <button id="next-button" class="icon-button" type="button" aria-label="下一頁" title="下一頁（→）" disabled>
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-right"/></svg>
+        </button>
+      </div>
+      <div class="view-tools">
+        <label for="gesture-mode">手勢模式</label>
+        <select id="gesture-mode" aria-describedby="mode-instruction">
+          <option value="baseline">Baseline</option>
+          <option value="flick-return">Flick &amp; Return</option>
+          <option value="pinch">Pinch-to-Swipe</option>
+        </select>
+        <button id="fullscreen-button" class="icon-button" type="button" title="全螢幕（F）" aria-label="全螢幕">
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#maximize"/></svg>
+        </button>
+      </div>
     </div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+
+    <div class="presentation-body">
+      <div class="viewer">
+        <div id="slide-stage" class="slide-stage" tabindex="0" aria-label="投影片畫布">
+          <div id="empty-state" class="empty-state">
+            <svg class="icon empty-icon" aria-hidden="true"><use href="/icons.svg#file"/></svg>
+            <h1>開啟簡報</h1>
+            <p>選擇 PDF 檔案即可開始。</p>
+            <button type="button" class="primary-button" data-open-pdf>選擇 PDF</button>
+          </div>
+          <canvas id="pdf-canvas" hidden></canvas>
+          <div id="toast" class="toast" role="status"></div>
+          <div id="fullscreen-feedback" class="fullscreen-feedback" aria-hidden="true"></div>
+        </div>
+        <div class="viewer-status">
+          <div class="gesture-feedback" role="status">
+            <span id="gesture-state" class="state-label">停用</span>
+            <span id="current-gesture">啟用手勢後可用手部動作翻頁。</span>
+          </div>
+          <span class="keyboard-hint"><kbd>←</kbd> <kbd>→</kbd> 翻頁 <kbd>F</kbd> 全螢幕</span>
+        </div>
+      </div>
+
+      <aside class="control-column" aria-label="攝影機與手勢">
+        <section aria-labelledby="camera-title">
+          <div class="section-heading"><h2 id="camera-title">攝影機</h2><span id="camera-status" class="status-pill"><i></i>未啟動</span></div>
+          <div id="camera-frame" class="camera-frame">
+            <video id="camera-video" autoplay playsinline muted></video>
+            <canvas id="landmark-canvas"></canvas>
+            <div id="camera-placeholder" class="camera-placeholder">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#video-off"/></svg>
+              <span>攝影機預覽</span>
+            </div>
+          </div>
+          <div class="camera-meta"><span id="hand-status"><i></i>等待攝影機</span></div>
+          <button id="camera-button" class="button" type="button">開啟攝影機</button>
+        </section>
+        <section aria-labelledby="gesture-title">
+          <div class="section-heading"><h2 id="gesture-title">手勢控制</h2></div>
+          <label class="check-row"><input id="gesture-toggle" type="checkbox">啟用手勢翻頁</label>
+          <p id="mode-instruction" class="muted"></p>
+          <p class="muted direction-hint">向右下一頁 · 向左上一頁</p>
+          <button id="pause-gesture" type="button" class="button">暫停手勢</button>
+        </section>
+        <section aria-labelledby="activity-title">
+          <div class="section-heading">
+            <h2 id="activity-title">本次操作</h2>
+            <button id="export-button" class="icon-button" type="button" aria-label="匯出操作紀錄 CSV" title="匯出操作紀錄 CSV" disabled>
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#download"/></svg>
+            </button>
+          </div>
+          <div class="last-action"><span id="last-command">尚無操作紀錄</span><time id="last-time"></time></div>
+        </section>
+        <details id="gesture-debug" class="gesture-debug" hidden>
+          <summary>Gesture Debug</summary>
+          <pre aria-label="手勢診斷"></pre>
+          <canvas width="480" height="320" aria-label="手掌軌跡與觸發區域"></canvas>
+          <p class="muted">紫灰：原始 · 藍：平滑 · 綠：起點與返回區 · 虛線：中立區與位移門檻。</p>
+          <div class="button-row">
+            <button id="gesture-record" type="button">開始錄製</button>
+            <button id="gesture-record-export" type="button" disabled>匯出 JSON</button>
+            <button data-expected="previous" type="button">預期上一頁</button>
+            <button data-expected="next" type="button">預期下一頁</button>
+          </div>
+          <label class="check-row"><input id="gesture-fully-annotated" type="checkbox">全段已標註（含無預期指令）</label>
+          <label>匯入 Landmark JSON<input id="gesture-record-import" type="file" accept=".json,application/json"></label>
+          <label>重播流程<select id="gesture-replay-pipeline">
+            <option value="legacy">Legacy</option>
+            <option value="optimized:raw">Optimized · Raw</option>
+            <option value="optimized:ema">Optimized · EMA</option>
+            <option value="optimized:one-euro" selected>Optimized · One Euro</option>
+          </select></label>
+          <button id="gesture-replay" type="button">重播</button>
+          <button id="gesture-live" type="button">返回即時診斷</button>
+          <input id="gesture-replay-position" type="range" min="0" max="0" value="0" aria-label="重播影格" hidden>
+          <div class="button-row">
+            <button id="gesture-stationary-start" type="button">標記靜止起點</button>
+            <button id="gesture-stationary-end" type="button">標記靜止終點</button>
+          </div>
+          <p class="muted" role="status">錄製由你啟動，只保存 Landmark，不錄影。</p>
+        </details>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-heading">
+      <h2 id="settings-title">Settings <span>設定</span></h2>
+      <form method="dialog">
+        <button class="icon-button" type="submit" aria-label="關閉設定">
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#x"/></svg>
+        </button>
+      </form>
+    </div>
+    <div class="settings-content">
+      <section aria-labelledby="general-settings">
+        <h3 id="general-settings">一般</h3>
+        <label class="setting-row"><span>操作手</span><select id="hand-choice"><option value="any">任一手</option><option value="Left">左手</option><option value="Right">右手</option></select></label>
+        <label class="setting-row"><span>靈敏度 <small>適用於 Flick &amp; Return 和 Pinch-to-Swipe</small></span><select id="sensitivity"><option value="default">預設</option><option value="low">低</option><option value="high">高</option></select></label>
+        <label class="setting-row"><span>顯示手部骨架</span><input id="landmark-toggle" type="checkbox" checked></label>
+        <label class="setting-row"><span>顯示 Gesture Debug</span><input id="debug-toggle" type="checkbox"></label>
+      </section>
+            <details class="advanced-settings"><summary>進階辨識參數與校正</summary>
+              <p class="muted">以下設定適用於 Flick &amp; Return 和 Pinch-to-Swipe。Baseline 使用原始參數。</p>
+              <label>辨識流程<select id="pipeline-setting"><option value="optimized">Optimized</option><option value="legacy">Legacy</option></select></label>
+              <label>推論裝置<select id="delegate-setting"><option value="auto">GPU 優先，失敗時使用 CPU</option><option value="cpu">CPU</option></select></label>
+              <label>平滑方式<select data-optimized="filter"><option value="one-euro">One Euro</option><option value="ema">EMA</option><option value="raw">Raw</option></select></label>
+              <label>位移尺度<select data-optimized="distanceMode"><option value="adaptive">掌尺度正規化</option><option value="fixed">固定畫面比例</option></select></label>
+              <label>最短滑動時間（ms）<input data-optimized="swipeMinDuration" type="number" min="35" max="200" step="1" value="65"></label>
+              <label>最短捏合確認（ms）<input data-optimized="pinchStableMs" type="number" min="25" max="150" step="1" value="45"></label>
+              <label>最短食指確認（ms）<input data-optimized="poseStableMs" type="number" min="20" max="150" step="1" value="45"></label>
+              <label>最小水平速度（畫面寬／秒）<input data-optimized="minVelocity" type="number" min="0.05" max="0.5" step="0.01" value="0.14"></label>
+              <label>最長滑動時間（ms）<input data-optimized="swipeMaxDuration" type="number" min="250" max="1000" step="10" value="590"></label>
+              <label>垂直移動容許比例<input data-optimized="verticalTolerance" type="number" min="0.3" max="1" step="0.01" value="0.62"></label>
+              <label>方向一致性門檻<input data-optimized="directionConsistency" type="number" min="0.55" max="0.95" step="0.01" value="0.72"></label>
+              <label>中立區（畫面寬比例）<input data-optimized="neutralZone" type="number" min="0.012" max="0.04" step="0.001" value="0.025"></label>
+              <label>返回區（畫面寬比例）<input data-optimized="returnZone" type="number" min="0.04" max="0.10" step="0.001" value="0.06"></label>
+              <label>滑動距離 <output id="distance-value">0.13</output><input id="distance-setting" type="range" min="0.08" max="0.25" step="0.01" value="0.13"></label>
+              <label>Legacy 滑動最短時間 <output id="duration-value">180 ms</output><input id="duration-setting" type="range" min="100" max="450" step="10" value="180"></label>
+              <label>Pinch 閾值（掌寬比）<output id="pinch-value">0.30</output><input id="pinch-setting" type="range" min="0.20" max="0.40" step="0.01" value="0.30"></label>
+              <label>Release 閾值（遲滯）<output id="release-value">0.42</output><input id="release-setting" type="range" min="0.28" max="0.55" step="0.01" value="0.42"></label>
+              <label>Legacy 捏合穩定時間 <output id="stability-value">80 ms</output><input id="stability-setting" type="range" min="50" max="250" step="10" value="80"></label>
+              <label>重新啟動最短間隔 <output id="cooldown-value">0 ms</output><input id="cooldown-setting" type="range" min="0" max="500" step="25" value="0"></label>
+              <button id="calibration-button" type="button" class="secondary-button full-button">開始水平滑動校正</button>
+              <button id="pinch-calibration" type="button" class="secondary-button full-button">量測捏合 / 放開距離</button>
+              <button id="cancel-calibration" type="button" hidden>取消校正</button>
+              <small id="calibration-status">請先開啟攝影機，再開始校正。</small>
+            </details>
+    </div>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
 </html>

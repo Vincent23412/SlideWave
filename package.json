@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "lint": "for file in src/*.js bench/*.js; do node --check \"$file\" || exit 1; done",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "benchmark": "node bench/gesture-benchmark.js"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.22",

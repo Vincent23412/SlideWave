@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f8">
+  <title>Demo · SlideWave</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/"><svg class="icon brand-icon" aria-hidden="true"><use href="/icons.svg#panel-top"/></svg>SlideWave</a>
+    <nav class="app-nav" aria-label="主要導覽">
+      <a href="/">Presentation</a>
+      <a href="/research.html">Experiment</a>
+      <a href="/research.html#results">Results</a>
+      <a href="/?settings=1">Settings</a>
+    </nav>
+    <a class="demo-link" href="/demo.html" aria-current="page">Demo</a>
+  </header>
+  <main class="research-layout demo-layout">
+    <div class="page-heading">
+      <div><h1>手勢展示</h1><p>開啟 PDF、攝影機與手勢控制，再依序展示三種操作方式。</p></div>
+      <a class="button" href="/DEMO-GUIDE.md">展示檢查清單</a>
+    </div>
+    <section class="results-section" aria-labelledby="demo-modes">
+      <h2 id="demo-modes">展示順序</h2>
+      <ol class="demo-steps">
+        <li><div><h3>Baseline</h3><p>伸出食指滑動，翻頁後收回食指再操作。</p></div><a class="button" href="/?mode=baseline">開啟 Baseline</a></li>
+        <li><div><h3>Flick &amp; Return</h3><p>翻頁後移回起點並停穩，觀察系統再次就緒。</p></div><a class="button" href="/?mode=flick-return">開啟 Flick &amp; Return</a></li>
+        <li><div><h3>Pinch-to-Swipe</h3><p>捏合後滑動，放開手指，再開始下一次操作。</p></div><a class="button" href="/?mode=pinch">開啟 Pinch-to-Swipe</a></li>
+      </ol>
+    </section>
+  </main>
+  <script type="module" src="/src/demo.js"></script>
+</body>
+</html>

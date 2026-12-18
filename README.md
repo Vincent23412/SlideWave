@@ -1,71 +1,86 @@
 # SlideWave
 
-以 Webcam 手勢控制 PDF 簡報的本機 Web Application，適用於 HCI 課程展示與互動評估。PDF、相機畫面與手部追蹤都在瀏覽器端處理，不會上傳至伺服器。
+SlideWave 是以 Webcam 手勢控制 PDF 的本機 Web App，並提供 HCI 使用者測試與描述性結果工作台。手部影像在瀏覽器端處理，不錄影或上傳。
 
-## Features
+## 功能
 
-- PDF.js 本機 PDF 檢視、上一頁／下一頁、頁數、全螢幕與鍵盤方向鍵。
-- Webcam 預覽與 MediaPipe Hand Landmarker 即時手部偵測，支援 GPU 並在 GPU 初始化失敗時回退 CPU。
-- 向右揮手下一頁、向左揮手上一頁；張開手掌停留約 1.2 秒切換手勢控制。
-- 狀態面板、手部骨架開關、指令冷卻與姿勢重新觸發保護。
-- 互動事件 CSV 匯出（時間、輸入方式、指令、成功狀態、頁碼、辨識狀態）。不記錄相機影像。
+- 三種共用 PDF Viewer、Webcam 與 Presentation Controller 的模式：Baseline（初始 commit 的原始辨識器）、Flick & Return、Pinch-to-Swipe。
+- MediaPipe Hand Landmarker、左右手選擇、畫面邊界提示、骨架開關、手勢暫停/恢復、靈敏度與水平滑動門檻校正。
+- HCI 研究工作台：匿名 Participant/Session、五類任務、Trial 計時與操作、研究人員 ground-truth 標記、SUS、Raw NASA-TLX、描述性 Dashboard 及 CSV/JSON 匯出。
+- 操作事件和研究答案保存於瀏覽器 localStorage；無相機影像、姓名或遠端資料。
 
-## Technology Stack
+## 技術與架構
 
-Vite、Vanilla JavaScript ES Modules、MediaPipe Tasks Vision、PDF.js、Vitest。
+Vite、Vanilla JavaScript ES Modules、MediaPipe Tasks Vision、PDF.js、Vitest。核心檔案：
 
-## Installation and Run
+- `src/gesture-recognizer.js`：Baseline、Flick & Return、Pinch-to-Swipe。
+- `src/presentation-controller.js`：共用 PDF 頁面狀態與渲染。
+- `src/research-data.js`：本機事件資料、計分、統計與 CSV。
+- `src/research.js`：研究任務、問卷、匯出與 Dashboard。
+- `src/main.js`：一般簡報 UI、Camera loop 與命令整合。
+
+## 安裝與執行
 
 ```bash
 npm install
 npm run dev
 ```
 
-以瀏覽器開啟 Vite 顯示的 localhost 網址。攝影機需在 localhost 或 HTTPS 環境使用；首次啟動需允許瀏覽器存取相機。MediaPipe WASM 隨 npm 套件由本機提供；手部模型首次使用時由 Google Storage 載入，因此需要網路。
+開啟 Vite 顯示的 localhost。攝影機需 localhost/HTTPS 與使用者授權；首次載入 MediaPipe 模型需連線 Google Storage。
+
+- 一般簡報：`/`
+- Demo Mode：`/demo.html`
+- 研究工作台：`/research.html`
+
+相機失效時仍可用 PDF 按鈕與鍵盤左右鍵。按 F 或全螢幕按鈕進入放映。MediaPipe handedness 標籤預設假設輸入鏡像；本程式送入未鏡像視訊，因此會交換 Left / Right，再與操作手選項比較。
+
+## 手勢模式
+
+Flick & Return 與 Pinch-to-Swipe 預設使用 Optimized，可在 Settings 切換 Legacy。進階設定另提供 Raw、EMA 和 One Euro。診斷、錄製、重播、合成 Benchmark 和實體驗證清單見 [手勢辨識驗證](GESTURE-VALIDATION.md)。
+
+預覽是鏡像方向，畫面右移代表下一頁、左移代表上一頁。
+
+- **Baseline**：`git` 初始提交內的食指滑動實作與參數，原始辨識器未加入新模式的返回鎖定。
+- **Flick & Return**：一次滑動後鎖住命令，手部需回到滑動起始位置附近並低速停留才重新 READY。若使用者未回到起點就立即反向翻頁，2D 軌跡無法確知意圖，辨識器會將它當返回；需先回位穩定再開始相反方向操作。
+- **Pinch-to-Swipe**：拇指/食指距離除以掌寬，使用 Pinch 與 Release 不同門檻和穩定時間；捏合期間最多一頁，放開後移動不執行命令。追蹤中斷會暫停或安全重置。
+
+研究比較時，Baseline 固定原始參數；原始張開手掌停留 1.2 秒切換控制的方式亦保留。校正和滑動距離調整只影響兩個 Proposed 模式；Session 配置會保存當前值。滑動校正取三次水平行程估計值，Pinch 校正各取 20 個捏合/放開追蹤影格的掌寬比例；Sensitivity 提供 Default / Low / High。重新啟動間隔是額外的下限，模式仍需滿足回原位或放開等狀態條件。
+
+### 介面與手勢回饋
+
+Presentation 工具列提供 PDF、頁面控制、手勢模式和全螢幕。Settings 可調整操作手、骨架與進階辨識參數。Experiment 與 Results 在同一研究工作台內切換，切換時任務計時會繼續。
+
+三種模式共用投影片下方的回饋列，顯示就緒、辨識中、追蹤中斷或暫停等狀態。成功翻頁會在投影片畫布內顯示方向與頁碼。全螢幕只保留投影片與操作提示。各模式的下一步提示如下：
+
+| 模式 | 確認手勢後的提示 |
+| --- | --- |
+| Baseline | 收回食指後，可再次滑動。 |
+| Flick & Return | 請移回起點並停穩。 |
+| Pinch-to-Swipe | 請放開手指。 |
+
+## Experiment Mode 與資料
+
+在簡報頁開啟「HCI 研究工作台」，設定匿名 ID、Session、模式、任務、Trial 與順序組別，再按「開始任務」。計時起點為開始按鈕、終點為完成按鈕。任務包含連續翻頁、翻頁回手、快速反向、自然講解、指定頁面導航。研究人員需在每次預期操作前按「預期動作」，並依觀察標註誤觸、漏失、修正或無效 Trial；程式不推定使用者意圖。
+
+研究頁提供 Event Log、Trial Summary、Session Summary CSV 及配置 JSON。SUS 以 Brooke（1996）英文十題計分，NASA-TLX 以未加權 Raw TLX 六項平均顯示。Dashboard 只做描述性比較，顯示樣本數、均值、中位數與個人資料；無資料時顯示空狀態，不產生合成結果。
+
+更多操作步驟見 [HCI Experiment Protocol](docs-HCI-Experiment-Protocol.md) 與 [Demo Guide / 手動檢查清單](DEMO-GUIDE.md)。
+
+## 開發驗證
 
 ```bash
+npm run lint
 npm test
 npm run build
+npm run benchmark
 ```
 
-## Gesture Instructions
+`lint` 使用 Node.js 語法檢查（專案目前沒有 ESLint 規則）。實體 Webcam、不同光線/距離、遮擋與左右手效果需依 Demo Guide 手動測試。Vite 可能提示 MediaPipe/PDF worker chunk 超過預設大小；目前 build 仍成功。
 
-1. 載入 PDF，按「開啟攝影機」並將手放在鏡頭前。
-2. 勾選「啟用手勢翻頁」。食指伸出、其他手指收起，水平揮過約畫面寬度的 1/7，向右是下一頁、向左是上一頁。每次揮動只觸發一頁；收回食指約 0.25 秒後即可再揮，避免回手時誤判成反方向指令。
-3. 張開手掌並保持 1.2 秒可切換手勢控制啟用狀態；需先收手回中立狀態才能再次觸發。
-4. 每次翻頁後有 900ms 冷卻。預覽是鏡像畫面，手朝畫面右側揮動對應下一頁。
-5. 沒有相機時可使用畫面按鈕或鍵盤左右鍵。按 F 或全螢幕按鈕放映。
+## 已知限制
 
-## Project Structure
-
-```text
-index.html
-src/
-  main.js                    UI、PDF、相機生命週期與指令整合
-  gesture-recognizer.js      姿態、揮手判斷與狀態驗證
-  presentation-controller.js PDF 頁面與非同步繪製
-  style.css                  響應式介面
-  gesture-recognizer.test.js 手勢辨識單元測試
-```
-
-## Demo Guide
-
-1. 展示初始畫面與本機隱私說明，載入一份 PDF。
-2. 用鍵盤左右鍵及畫面按鈕切換，展示頁碼與首末頁邊界。
-3. 開啟攝影機，展示即時預覽、手部偵測狀態及骨架開關。
-4. 啟用手勢控制，分別向右與向左揮手，觀察翻頁與提示；連續快速揮手展示 cooldown。
-5. 張開手掌保持約 1.2 秒，展示啟用／停用切換與同次持續手勢不重複觸發。
-6. 展示全螢幕模式、CSV 匯出內容，最後關閉攝影機。
-
-## Known Limitations
-
-- 揮手辨識以單手食指姿態、手掌中心的 2D 水平軌跡為基礎；鏡頭距離、光線、背景及左右手方向可能影響穩定度，建議 Demo 前調整光線並校準距離。
-- MediaPipe 手部模型從 Google Storage 載入，首次載入需網路；PDF 本身只在瀏覽器本機處理。
-- Webcam 實際辨識效果需在展示設備上測試。本專案未執行實體攝影機硬體測試。
-- CSV 記錄瀏覽器工作階段中的簡報指令，不包含任務完成時間、問卷或完整誤觸評估；這些應在受試者測試時另行蒐集。
-
-## Future Improvements
-
-- 加入可調整揮手距離與手勢靈敏度的校準流程。
-- 在不同光線、使用者與手勢速度下進行 HCI 對照測試，評估任務時間、成功率、誤觸與主觀負荷。
-- 增加載入進度、模型狀態與更多相機裝置選擇。
+- Flick & Return 無額外意圖訊號，無法在回程與即時反向操作完全重疊時判讀真實意圖。
+- 校正值以單一 Webcam 環境中的短樣本估計；受追蹤抖動或遮擋影響，研究前應以統一校正流程驗證並記錄設定。
+- 研究頁以人工 ground-truth 標記為準；成功率/誤觸的完整計算需要按 protocol 將標註與命令配對。自然講解操作機會數目前由研究者另行記錄。
+- localStorage 為瀏覽器本機暫存；共用設備需由研究者負責匯出及清除，不支援跨裝置同步。
+- 本專案不包含推論統計、自動樣本招募或相機硬體自動化測試。

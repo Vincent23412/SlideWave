@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f8">
+  <title>Experiment · SlideWave</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/"><svg class="icon brand-icon" aria-hidden="true"><use href="/icons.svg#panel-top"/></svg>SlideWave</a>
+    <nav class="app-nav" aria-label="主要導覽">
+      <a href="/">Presentation</a>
+      <a id="nav-experiment" href="#experiment" aria-current="page">Experiment</a>
+      <a id="nav-results" href="#results">Results</a>
+      <a href="/?settings=1">Settings</a>
+    </nav>
+    <a class="demo-link" href="/demo.html">Demo</a>
+  </header>
+  <main class="research-layout">
+    <div id="experiment">
+      <div class="page-heading">
+        <div><h1 tabindex="-1">實驗工作台</h1><p>設定任務與受測條件，並在操作時記錄觀察。</p></div>
+        <a id="presentation-link" class="button" href="/" target="_blank" rel="noopener">在新分頁開啟簡報</a>
+      </div>
+      <div class="experiment-grid">
+        <section class="work-section" aria-labelledby="session-title">
+          <h2 id="session-title">場次與任務</h2>
+          <form id="session-form" class="research-form">
+            <label>Participant ID<input name="participantId" required pattern="[A-Za-z0-9_\-]{1,32}" placeholder="P001"></label>
+            <label>Session ID<input name="sessionId" required pattern="[A-Za-z0-9_\-]{1,48}" placeholder="S001"></label>
+            <label>操作模式<select name="mode"><option value="baseline">Baseline</option><option value="flick-return">Flick &amp; Return</option><option value="pinch">Pinch-to-Swipe</option></select></label>
+            <label>任務<select name="taskId" id="task-select" aria-describedby="task-instruction"></select></label>
+            <label>試次編號<input name="trialId" value="1" type="number" min="1"></label>
+            <label>模式順序<select name="sequence"><option>ABC</option><option>ACB</option><option>BAC</option><option>BCA</option><option>CAB</option><option>CBA</option></select></label>
+            <p class="muted form-note">A Baseline · B Flick &amp; Return · C Pinch-to-Swipe</p>
+            <p id="task-instruction" class="task-instruction"></p>
+          </form>
+          <div class="button-row">
+            <button class="button" id="next-trial" type="button">下一試次</button>
+            <button class="button" id="reset-task" type="button">重設任務</button>
+            <button class="button" id="restart-session" type="button">重啟場次</button>
+          </div>
+        </section>
+        <section class="work-section experiment-controls" aria-labelledby="trial-title">
+          <h2 id="trial-title">執行任務</h2>
+          <div class="task-readout"><span id="task-status">尚未開始</span><output id="task-timer" aria-live="off">0.0 秒</output></div>
+          <p id="active-trial" class="muted active-trial" hidden></p>
+          <div class="button-row">
+            <button class="primary-button" type="submit" form="session-form">開始任務</button>
+            <button class="button" id="complete-task" type="button">完成任務</button>
+            <button class="button" id="abort-task" type="button">中止任務</button>
+          </div>
+          <p class="muted">按下開始後計時。任務期間請保持此頁開啟。</p>
+          <div class="annotation-area">
+            <h3>人工標註</h3>
+            <div class="button-row annotation-actions">
+              <button class="button" data-mark="expected-action">預期動作</button>
+              <button class="button" data-mark="accidental-trigger">標記誤觸</button>
+              <button class="button" data-mark="missed-command">漏失指令</button>
+              <button class="button" data-mark="operation-opportunity">操作機會</button>
+              <button class="button" data-mark="correction">修正操作</button>
+              <button class="button" data-mark="invalid-trial">無效試次</button>
+            </div>
+            <p id="annotation-status" class="muted" role="status">依現場觀察標註。</p>
+          </div>
+        </section>
+      </div>
+      <details class="questionnaire-section">
+        <summary>受測者問卷</summary>
+        <p class="muted">每種操作模式結束後填寫一次。</p>
+        <form id="questionnaire-form"><input type="hidden" name="participantId"><input type="hidden" name="sessionId"><input type="hidden" name="mode"><h3>SUS · 標準 10 題</h3><p class="muted">英文原版。每題從 1（非常不同意）到 5（非常同意）。</p><div id="sus-questions"></div><h3>Raw NASA-TLX · 未加權</h3><p class="muted">各項從 0（低）到 100（高）。Performance 依需求感受強度作答。</p><div id="tlx-questions"></div><h3>補充回饋</h3><div id="extra-questions"></div><button class="primary-button" type="submit">儲存問卷</button><p id="questionnaire-status" class="muted" role="status"></p></form>
+      </details>
+    </div>
+
+    <div id="results" hidden>
+      <div class="page-heading">
+        <div><h1 tabindex="-1">實驗結果</h1><p>此瀏覽器的正式研究紀錄</p></div>
+        <div class="button-row">
+          <button class="button" id="refresh-dashboard" type="button">重新整理</button>
+          <details class="export-menu">
+            <summary class="button"><svg class="icon" aria-hidden="true"><use href="/icons.svg#download"/></svg>匯出資料</summary>
+            <div class="export-options">
+              <button type="button" id="export-all">完整紀錄 JSON</button>
+              <button type="button" data-export="events">事件紀錄 CSV</button>
+              <button type="button" data-export="trials">試次摘要 CSV</button>
+              <button type="button" data-export="sessions">場次摘要 CSV</button>
+              <button type="button" data-export="config">實驗設定 JSON</button>
+            </div>
+          </details>
+        </div>
+      </div>
+      <p id="results-empty" class="results-empty" hidden>尚無實驗結果。完成任務或儲存問卷後，資料會顯示在這裡。<br><a href="#experiment">前往實驗工作台</a></p>
+      <div id="results-data">
+        <section class="results-section" aria-labelledby="summary-title">
+          <h2 id="summary-title">依模式比較</h2>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="依模式比較的結果表格">
+            <table>
+              <thead><tr><th scope="col">模式</th><th scope="col">受測者</th><th scope="col">完成試次</th><th scope="col">誤觸數</th><th scope="col">誤觸率</th><th scope="col">修正數</th><th scope="col">成功率</th><th scope="col">平均（秒）</th><th scope="col">中位數（秒）</th><th scope="col">SD（秒）</th><th scope="col">SUS</th><th scope="col">Raw TLX</th></tr></thead>
+              <tbody id="summary-table"></tbody>
+            </table>
+          </div>
+          <p class="muted">誤觸來自人工標註。完成時間只計已完成的任務。成功率依預期動作標註計算。</p>
+        </section>
+        <section class="results-section" aria-labelledby="chart-title">
+          <h2 id="chart-title">指標比較</h2>
+          <div id="chart-grid" class="chart-grid"></div>
+        </section>
+        <section class="results-section" aria-labelledby="participant-title">
+          <h2 id="participant-title">逐受測者結果</h2>
+          <div id="participant-results" class="participant-results"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="/src/research.js"></script>
+</body>
+</html>

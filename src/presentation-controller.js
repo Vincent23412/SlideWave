@@ -5,6 +5,7 @@ export class PresentationController {
     this.renderId = 0;
     this.activeRenderTask = null;
     this.onChange = () => {};
+    this.onRenderTiming = null;
   }
 
   get total() { return this.pdf?.numPages ?? 0; }
@@ -28,6 +29,7 @@ export class PresentationController {
   previous() { return this.goTo(this.page - 1); }
 
   async render() {
+    const startedAt = this.onRenderTiming ? performance.now() : null;
     const id = ++this.renderId;
     const previousTask = this.activeRenderTask;
     if (previousTask) {
@@ -53,6 +55,9 @@ export class PresentationController {
     this.activeRenderTask = task;
     try { await task.promise; } catch (error) { if (error?.name !== 'RenderingCancelledException') throw error; }
     if (this.activeRenderTask === task) this.activeRenderTask = null;
-    if (id === this.renderId) this.onChange({ page: this.page, total: this.total });
+    if (id === this.renderId) {
+      this.onChange({ page: this.page, total: this.total });
+      if (startedAt !== null) this.onRenderTiming?.(performance.now() - startedAt);
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GestureRecognizer } from './gesture-recognizer.js';
+import { GestureRecognizer, FlickReturnRecognizer, PinchSwipeRecognizer } from './gesture-recognizer.js';
 
 function pointing(x) {
   const points = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5 }));
@@ -93,5 +93,66 @@ describe('GestureRecognizer', () => {
     expect(recognizer.update(openPalm(), 2000, true).command).toBeNull();
     expect(recognizer.update(openPalm(), 2600, true).command).toBeNull();
     expect(recognizer.update(openPalm(), 3200, true).command).toBe('toggle');
+  });
+});
+
+describe('FlickReturnRecognizer', () => {
+  it('ignores return travel, resets after returning and resting, then accepts another swipe', () => {
+    const r = new FlickReturnRecognizer({ swipeDistance: 0.1, swipeMinDuration: 100 });
+    const outputs = [];
+    for (const [t,x] of [[0,.72],[100,.68],[200,.58],[300,.48]]) outputs.push(r.update(pointing(x),t));
+    expect(outputs.some(o => o.command === 'next')).toBe(true);
+    expect(r.update(pointing(.58),400).command).toBeNull();
+    expect(r.update(pointing(.67),500).command).toBeNull();
+    r.update(pointing(.72),600); r.update(pointing(.72),800); r.update(pointing(.72),1000);
+    expect(r.state).toBe('RESET');
+    for (const [t,x] of [[1100,.72],[1200,.76],[1300,.84],[1400,.94]]) outputs.push(r.update(pointing(x),t));
+    expect(outputs.some(o => o.command === 'previous')).toBe(true);
+  });
+  it('does not turn an incomplete flick or a timeout return into the opposite command', () => {
+    const r = new FlickReturnRecognizer({swipeDistance:.15,swipeMinDuration:80,swipeMaxDuration:250});
+    for(const [t,x] of [[0,.5],[90,.55],[150,.58],[220,.54],[300,.5]]) expect(r.update(pointing(x),t).command).toBeNull();
+    expect(r.state).toBe('READY');
+    r.update(pointing(.5),400);r.update(pointing(.56),500);r.update(pointing(.66),600);
+    expect(r.state).toBe('RETURNING');
+    for(const [t,x] of [[700,.58],[800,.5],[1000,.5]]) expect(r.update(pointing(x),t).command).toBeNull();
+  });
+});
+
+describe('PinchSwipeRecognizer', () => {
+  function pinched(x) {
+    const p = pointing(x);
+    p[4] = { x, y: .5 }; p[8] = { x: x + .02, y: .5 };
+    p[5] = { x: x - .1, y: .4 }; p[17] = { x: x + .1, y: .4 };
+    return p;
+  }
+  function openPinch(x){const p=pinched(x);p[8]={x:x+.12,y:.5};return p;}
+  it('executes once per pinch, ends on release, and supports both directions', () => {
+    const r = new PinchSwipeRecognizer({ swipeDistance: .1 });
+    expect(r.update(pinched(.3),0).command).toBeNull();
+    expect(r.update(pinched(.3),100).state).toBe('ARMED');
+    expect(r.update(pinched(.45),200).command).toBe('previous');
+    expect(r.update(pinched(.6),300).command).toBeNull();
+    r.update(openPinch(.6),400);
+    expect(r.update(openPinch(.9),500).command).toBeNull();
+    r.update(pinched(.7),600); r.update(pinched(.7),700);
+    expect(r.update(pinched(.55),800).command).toBe('next');
+  });
+  it('ignores sub-threshold distance jitter and resets safely after tracking loss', () => {
+    const r = new PinchSwipeRecognizer({ swipeDistance:.1 });
+    r.update(pinched(.3),0); r.update(pinched(.3),100);
+    expect(r.update(pinched(.34),130).command).toBeNull();
+    expect(r.update(null,400).state).toBe('IDLE');
+    expect(r.update(pinched(.8),500).command).toBeNull();
+  });
+  it('requires release after a prolonged tracking loss before a new pinch can arm', () => {
+    const r=new PinchSwipeRecognizer({swipeDistance:.1});
+    r.update(pinched(.3),0);r.update(pinched(.3),100);r.update(pinched(.34),130);
+    expect(r.update(null,400).state).toBe('IDLE');
+    expect(r.update(pinched(.8),500).state).toBe('WAIT_RELEASE');
+    expect(r.update(openPinch(.8),600).state).toBe('IDLE');
+    r.update(pinched(.8),700);
+    expect(r.update(pinched(.8),800).state).toBe('ARMED');
+    expect(r.update(pinched(.6),900).command).toBe('next');
   });
 });
